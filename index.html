@@ -3,124 +3,115 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Pac-Man</title>
+<title>SEIV Paint Patrol</title>
 <style>
-  :root { --tile: 24px; }
+  :root {
+    --bg: #0c0e16;
+    --wall: #2f6fd6;        /* SEIV brand blue */
+    --wall-edge: #5b95ef;
+    --paint: #19d3c5;       /* "fresh paint" cyan */
+    --paint-2: #7ef0e6;
+    --gold: #ffce3a;        /* brush handle / accents */
+    --text: #eaf2ff;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     height: 100%;
-    background: #000;
-    color: #fff;
-    font-family: "Press Start 2P", "Courier New", monospace;
-    -webkit-user-select: none;
-    user-select: none;
+    background: radial-gradient(circle at 50% 0%, #161a2b 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none;
     overflow: hidden;
   }
   body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 12px; min-height: 100%;
   }
-  h1 {
-    color: #ffd400;
-    letter-spacing: 4px;
-    font-size: 28px;
-    text-shadow: 0 0 12px rgba(255, 212, 0, 0.6);
+  /* ---- SEIV header logo ---- */
+  .brand { display: flex; align-items: center; justify-content: center; }
+  .brand-logo { height: 66px; width: auto; filter: drop-shadow(0 0 16px rgba(245,197,24,0.5)); }
+  h2.subtitle {
+    font-size: 13px; letter-spacing: 3px; color: #9fb4d8; font-weight: 600;
+    text-transform: uppercase; margin-top: -2px;
   }
   #hud {
-    display: flex;
-    gap: 28px;
-    font-size: 14px;
-    letter-spacing: 1px;
+    display: flex; gap: 24px; font-size: 13px; letter-spacing: 1px; font-weight: 700;
   }
-  #hud .label { color: #66f; }
+  #hud .label { color: var(--paint); }
   #hud .value { color: #fff; }
   .stage {
     position: relative;
-    border: 3px solid #1414d2;
-    border-radius: 6px;
-    box-shadow: 0 0 24px rgba(20, 20, 210, 0.5);
+    border: 3px solid var(--wall);
+    border-radius: 8px;
+    box-shadow: 0 0 30px rgba(47,111,214,0.45), inset 0 0 24px rgba(0,0,0,0.6);
   }
-  canvas { display: block; background: #000; }
+  canvas { display: block; background: #05060b; border-radius: 5px; }
   #overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    background: rgba(0, 0, 0, 0.82);
-    text-align: center;
-    padding: 20px;
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px; background: rgba(6,8,16,0.92); text-align: center; padding: 18px;
+    overflow-y: auto;
   }
   #overlay.hidden { display: none; }
-  #overlay h2 { font-size: 22px; letter-spacing: 2px; }
-  #overlay .yellow { color: #ffd400; }
-  #overlay .red { color: #ff3b30; }
-  #overlay .green { color: #36e36b; }
-  #overlay p { font-size: 12px; line-height: 1.8; color: #bbb; max-width: 360px; }
+  #overlay h3 { font-size: 22px; letter-spacing: 2px; }
+  #overlay .yellow { color: var(--gold); }
+  #overlay .cyan { color: var(--paint); }
+  #overlay .red { color: #ff5a52; }
+  #overlay .green { color: #51e08a; }
+  #overlay p { font-size: 12.5px; line-height: 1.7; color: #b9c6e0; max-width: 380px; }
+  .legend { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: #c7d3ea; }
+  .legend .row { display: flex; align-items: center; gap: 9px; justify-content: flex-start; }
+  .legend .swatch { width: 16px; height: 16px; border-radius: 4px; flex: none; }
   button {
-    font-family: inherit;
-    font-size: 13px;
-    letter-spacing: 1px;
-    color: #000;
-    background: #ffd400;
-    border: none;
-    border-radius: 4px;
-    padding: 12px 22px;
-    cursor: pointer;
-    transition: transform 0.08s ease, box-shadow 0.12s ease;
-    box-shadow: 0 0 14px rgba(255, 212, 0, 0.5);
+    font-family: inherit; font-size: 13px; letter-spacing: 1px; font-weight: 800;
+    color: #05210f; background: linear-gradient(180deg, var(--paint-2), var(--paint));
+    border: none; border-radius: 6px; padding: 12px 24px; cursor: pointer;
+    transition: transform .08s ease, box-shadow .12s ease;
+    box-shadow: 0 0 16px rgba(25,211,197,0.5);
   }
   button:hover { transform: translateY(-2px); }
   button:active { transform: translateY(0); }
-  #hint { font-size: 11px; color: #555; letter-spacing: 1px; }
-  /* On-screen controls for touch devices */
-  #touchpad {
-    display: none;
-    grid-template-columns: repeat(3, 56px);
-    grid-template-rows: repeat(3, 56px);
-    gap: 6px;
-    margin-top: 6px;
+  button.ghost { background: transparent; color: var(--paint); box-shadow: none; border: 1.5px solid var(--paint); padding: 9px 16px; }
+  /* ---- leaderboard ---- */
+  .lb { width: 100%; max-width: 320px; }
+  .lb h4 { font-size: 12px; letter-spacing: 3px; color: var(--paint); margin-bottom: 6px; text-transform: uppercase; }
+  table.lb-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.lb-table td { padding: 3px 8px; }
+  table.lb-table tr td:first-child { color: var(--gold); width: 26px; text-align: right; font-weight: 800; }
+  table.lb-table tr td:last-child { text-align: right; color: #fff; font-weight: 700; }
+  table.lb-table tr.me { background: rgba(25,211,197,0.16); border-radius: 4px; }
+  .name-entry { display: flex; gap: 8px; align-items: center; }
+  .name-entry input {
+    font-family: inherit; font-size: 13px; font-weight: 700; text-align: center;
+    width: 150px; padding: 9px; border-radius: 6px; border: 1.5px solid var(--paint);
+    background: #0a1420; color: #fff; letter-spacing: 1px;
   }
-  #touchpad button {
-    background: #1414d2;
-    color: #fff;
-    box-shadow: none;
-    font-size: 20px;
-    padding: 0;
-    border-radius: 8px;
-  }
-  #touchpad .up { grid-area: 1 / 2; }
-  #touchpad .left { grid-area: 2 / 1; }
-  #touchpad .right { grid-area: 2 / 3; }
-  #touchpad .down { grid-area: 3 / 2; }
-  @media (hover: none) and (pointer: coarse) {
-    #touchpad { display: grid; }
-    #hint { display: none; }
-  }
+  #hint { font-size: 11px; color: #5f6f8c; letter-spacing: 1px; }
+  #touchpad { display: none; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); gap: 6px; }
+  #touchpad button { background: rgba(47,111,214,0.85); color: #fff; box-shadow: none; font-size: 18px; padding: 0; border-radius: 9px; }
+  #touchpad .up { grid-area: 1/2; } #touchpad .left { grid-area: 2/1; }
+  #touchpad .right { grid-area: 2/3; } #touchpad .down { grid-area: 3/2; }
+  @media (hover: none) and (pointer: coarse) { #touchpad { display: grid; } #hint { display: none; } }
 </style>
 </head>
 <body>
-  <h1>PAC-MAN</h1>
+  <!-- SEIV brand logo -->
+  <div class="brand">
+    <img class="brand-logo" src="seiv-logo.png" alt="SEIV Paint" />
+  </div>
+  <h2 class="subtitle">Paint Patrol</h2>
+
   <div id="hud">
     <div><span class="label">SCORE</span> <span class="value" id="score">0</span></div>
-    <div><span class="label">HIGH</span> <span class="value" id="high">0</span></div>
+    <div><span class="label">BEST</span> <span class="value" id="high">0</span></div>
     <div><span class="label">LIVES</span> <span class="value" id="lives">3</span></div>
   </div>
+
   <div class="stage">
     <canvas id="game"></canvas>
-    <div id="overlay">
-      <h2 class="yellow">PAC-MAN</h2>
-      <p>Eat all the dots while dodging the ghosts. Grab a <span style="color:#fff">power pellet</span> to turn the tables and chomp them for bonus points.</p>
-      <button id="startBtn">START GAME</button>
-      <div id="hint">Arrow keys / WASD to move</div>
-    </div>
+    <div id="overlay"><!-- filled by JS --></div>
   </div>
+
   <div id="touchpad">
     <button class="up" data-dir="up">▲</button>
     <button class="left" data-dir="left">◀</button>
@@ -132,40 +123,36 @@
 (function () {
   "use strict";
 
-  // 1 = wall, 0 = dot, 2 = empty, 3 = power pellet, 4 = ghost-house door
-  // Classic-style maze, 19 columns wide.
+  // 1 wall, 0 paint-drop, 2 empty, 3 paint-bucket, 4 ghost-house door
   const MAZE = [
     "1111111111111111111",
-    "1000000001000000001",
-    "1011110101011110101",
-    "1300000000000000031",
-    "1011010111110101101",
-    "1000010001000010001",
-    "1111010111110101111",
-    "2221010000000101222",
-    "1111010110110101111",
-    "2222000110110002222",
-    "1111010111110101111",
-    "2221010000000101222",
-    "1111010111110101111",
-    "1000000001000000001",
-    "1011110101011110101",
-    "1300100000000010031",
-    "1110100101001010111",
-    "1000010001000010001",
-    "1011111101011111101",
+    "1000000000000000001",
+    "1011110110110111101",
+    "1300000010100000031",
+    "1011010110110101101",
+    "1000010000000100001",
+    "1110110110110110111",
+    "1000000000000000001",
+    "1011110110110111101",
+    "1000001114111000001",
+    "2000000122210000002",
+    "1000000122210000001",
+    "1000000111110000001",
+    "1000000000000000001",
+    "1011110110110111101",
+    "1300010010100100031",
+    "1010110110110110101",
+    "1000000000000000001",
+    "1011111110111111101",
     "1000000000000000001",
     "1111111111111111111",
   ];
+  const ROWS = MAZE.length, COLS = MAZE[0].length, TILE = 24;
 
-  const ROWS = MAZE.length;
-  const COLS = MAZE[0].length;
-  const TILE = 24;
-
-  // Grid as mutable copy (dots get eaten)
-  let grid = [];
+  let grid = [], painted = [];
   function resetGrid() {
     grid = MAZE.map((row) => row.split("").map((c) => parseInt(c, 10)));
+    painted = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
   }
 
   const canvas = document.getElementById("game");
@@ -177,70 +164,72 @@
   const highEl = document.getElementById("high");
   const livesEl = document.getElementById("lives");
   const overlay = document.getElementById("overlay");
-  const startBtn = document.getElementById("startBtn");
 
-  let highScore = +(localStorage.getItem("pacman-high") || 0);
+  let highScore = +(localStorage.getItem("seiv-paint-high") || 0);
   highEl.textContent = highScore;
 
+  // SEIV logo for the chamber centerpiece
+  const seivLogo = new Image();
+  let logoReady = false;
+  seivLogo.onload = () => { logoReady = true; };
+  seivLogo.src = "seiv-logo.png";
+
   const DIRS = {
-    up: { x: 0, y: -1 },
-    down: { x: 0, y: 1 },
-    left: { x: -1, y: 0 },
-    right: { x: 1, y: 0 },
-    none: { x: 0, y: 0 },
+    up: { x: 0, y: -1 }, down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, none: { x: 0, y: 0 },
   };
+  const OPP = { up: "down", down: "up", left: "right", right: "left", none: "none" };
 
-  // ---- Game state ----
-  let state = "ready"; // ready | playing | dead | win | gameover
-  let score = 0;
-  let lives = 3;
-  let dotsLeft = 0;
-  let frightTimer = 0; // frames remaining of frightened mode
-  let animTime = 0;
+  // ---- tunable speeds (slower per request) ----
+  const SPEED = 0.072;
+  const GHOST_SPEED = 0.055;
+  const GHOST_FRIGHT_SPEED = 0.034;
+  const GHOST_EATEN_SPEED = 0.10;
+  const FRIGHT_FRAMES = 7 * 60;
 
-  const SPEED = 0.11;          // tiles per frame for pac-man
-  const GHOST_SPEED = 0.085;   // tiles per frame for ghosts
-  const GHOST_FRIGHT_SPEED = 0.05;
-  const FRIGHT_FRAMES = 7 * 60; // ~7 seconds at 60fps
+  let state = "ready";
+  let score = 0, lives = 3, dotsLeft = 0, frightTimer = 0, animTime = 0;
 
-  const pac = { x: 9, y: 15, dir: "none", next: "none", mouth: 0 };
+  const pac = { x: 9, y: 13, dir: "none", next: "none", mouth: 0 };
 
-  const GHOST_DATA = [
-    { name: "blinky", color: "#ff0000", x: 9, y: 9 },
-    { name: "pinky",  color: "#ffb8ff", x: 8, y: 9 },
-    { name: "inky",   color: "#00ffff", x: 10, y: 9 },
-    { name: "clyde",  color: "#ffb852", x: 9, y: 10 },
+  // Enemies = paint defects (not paint!)
+  const DEFECTS = [
+    { type: "rust",  x: 9,  y: 10, delay: 0   },
+    { type: "mold",  x: 8,  y: 10, delay: 40  },
+    { type: "crack", x: 10, y: 10, delay: 80  },
+    { type: "peel",  x: 9,  y: 11, delay: 120 },
   ];
+  const DEFECT_COLORS = { rust: "#b5651d", mold: "#3f7a43", crack: "#9aa0a6", peel: "#d9c8a6" };
   let ghosts = [];
 
-  function tileAt(col, row) {
-    if (row < 0 || row >= ROWS) return 1;
-    // horizontal tunnel wrap
-    if (col < 0 || col >= COLS) return 2;
-    return grid[row][col];
+  function tileAt(c, r) {
+    if (r < 0 || r >= ROWS) return 1;
+    if (c < 0 || c >= COLS) return 2; // tunnel
+    return grid[r][c];
   }
-  function isWall(col, row) {
-    return tileAt(col, row) === 1;
+  function isWallFor(c, r, ghost) {
+    const t = tileAt(c, r);
+    if (t === 1) return true;
+    if (t === 4) return !ghost; // door blocks pac, open to defects
+    return false;
   }
-
   function countDots() {
     let n = 0;
-    for (let r = 0; r < ROWS; r++)
-      for (let c = 0; c < COLS; c++)
-        if (grid[r][c] === 0 || grid[r][c] === 3) n++;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+      if (grid[r][c] === 0 || grid[r][c] === 3) n++;
     return n;
+  }
+  function inHouse(g) {
+    const c = Math.round(g.x), r = Math.round(g.y);
+    return r >= 9 && r <= 11 && c >= 8 && c <= 10;
   }
 
   function resetActors() {
-    pac.x = 9; pac.y = 15; pac.dir = "none"; pac.next = "none"; pac.mouth = 0;
-    ghosts = GHOST_DATA.map((g, i) => ({
-      name: g.name,
-      color: g.color,
-      x: g.x, y: g.y,
-      homeX: g.x, homeY: g.y,
-      dir: "up",
-      eaten: false,
-      releaseDelay: i * 50, // staggered exit from the house
+    pac.x = 9; pac.y = 13; pac.dir = "none"; pac.next = "none"; pac.mouth = 0;
+    ghosts = DEFECTS.map((d) => ({
+      type: d.type, color: DEFECT_COLORS[d.type],
+      x: d.x, y: d.y, homeX: 9, homeY: 10,
+      dir: "up", eaten: false, frightened: false, releaseDelay: d.delay, wobble: Math.random() * 6,
     }));
     frightTimer = 0;
   }
@@ -248,9 +237,7 @@
   function startGame() {
     resetGrid();
     dotsLeft = countDots();
-    score = 0;
-    lives = 3;
-    state = "playing";
+    score = 0; lives = 3; state = "playing";
     resetActors();
     updateHud();
     overlay.classList.add("hidden");
@@ -260,227 +247,181 @@
     scoreEl.textContent = score;
     livesEl.textContent = lives;
     if (score > highScore) {
-      highScore = score;
-      highEl.textContent = highScore;
-      localStorage.setItem("pacman-high", highScore);
+      highScore = score; highEl.textContent = highScore;
+      localStorage.setItem("seiv-paint-high", highScore);
     }
   }
 
-  // Check if an actor is centered on a tile (within a small epsilon)
-  function centered(a) {
-    return Math.abs(a.x - Math.round(a.x)) < 0.06 && Math.abs(a.y - Math.round(a.y)) < 0.06;
-  }
-
-  function canMove(col, row, dir) {
+  function canMove(c, r, dir, ghost) {
     const d = DIRS[dir];
-    let nc = col + d.x;
-    let nr = row + d.y;
-    if (nc < 0) nc = COLS - 1;
-    if (nc >= COLS) nc = 0;
-    return !isWall(nc, nr);
+    let nc = c + d.x, nr = r + d.y;
+    if (nc < 0) nc = COLS - 1; if (nc >= COLS) nc = 0;
+    return !isWallFor(nc, nr, ghost);
   }
 
-  function moveActor(a, speed) {
-    if (centered(a)) {
-      a.x = Math.round(a.x);
-      a.y = Math.round(a.y);
-      // wrap tunnel
-      if (a.x <= 0 && a.dir === "left") { a.x = COLS - 1; }
-      else if (a.x >= COLS - 1 && a.dir === "right") { a.x = 0; }
-    }
+  // Distance from the actor to the next tile center along its current direction.
+  function distToNextCenter(a) {
     const d = DIRS[a.dir];
-    a.x += d.x * speed;
-    a.y += d.y * speed;
+    if (d.x > 0) return (Math.floor(a.x + 1e-9) + 1) - a.x;
+    if (d.x < 0) return a.x - (Math.ceil(a.x - 1e-9) - 1);
+    if (d.y > 0) return (Math.floor(a.y + 1e-9) + 1) - a.y;
+    if (d.y < 0) return a.y - (Math.ceil(a.y - 1e-9) - 1);
+    return Infinity;
+  }
+
+  // Speed-independent grid movement: advance up to `speed`, snapping exactly onto
+  // each tile center crossed and calling arrive() there to (re)decide direction.
+  function stepActor(a, speed, arrive) {
+    if (a.dir === "none") { arrive(a); if (a.dir === "none") return; }
+    let budget = speed, guard = 0;
+    while (budget > 1e-9 && a.dir !== "none" && guard++ < 8) {
+      const dc = distToNextCenter(a), d = DIRS[a.dir];
+      if (budget >= dc - 1e-9) {
+        a.x = Math.round(a.x + d.x * dc); a.y = Math.round(a.y + d.y * dc);
+        if (a.x < 0) a.x = COLS - 1; else if (a.x > COLS - 1) a.x = 0;
+        budget -= dc;
+        arrive(a);
+      } else {
+        a.x += d.x * budget; a.y += d.y * budget; budget = 0;
+      }
+    }
+  }
+
+  function pacArrive(a) {
+    const c = a.x, r = a.y; // integers at a tile center
+    if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
+      if (!painted[r][c] && grid[r][c] !== 1 && grid[r][c] !== 4) painted[r][c] = true;
+      const t = grid[r][c];
+      if (t === 0) { grid[r][c] = 2; score += 10; dotsLeft--; updateHud(); }
+      else if (t === 3) {
+        grid[r][c] = 2; score += 50; dotsLeft--;
+        frightTimer = FRIGHT_FRAMES;
+        ghosts.forEach((g) => { if (!g.eaten) { g.frightened = true; g.dir = OPP[g.dir] || g.dir; } });
+        updateHud();
+      }
+      if (dotsLeft <= 0) { winLevel(); return; }
+    }
+    if (a.next !== "none" && canMove(c, r, a.next, false)) { a.dir = a.next; a.next = "none"; }
+    if (a.dir !== "none" && !canMove(c, r, a.dir, false)) a.dir = "none";
   }
 
   function updatePac() {
-    // try to turn toward queued direction when centered
-    if (centered(pac)) {
-      pac.x = Math.round(pac.x);
-      pac.y = Math.round(pac.y);
-      if (pac.next !== "none" && canMove(pac.x, pac.y, pac.next)) {
-        pac.dir = pac.next;
-        pac.next = "none";
-      }
-      if (pac.dir !== "none" && !canMove(pac.x, pac.y, pac.dir)) {
-        pac.dir = "none"; // stop at walls
+    if (state === "playing") stepActor(pac, SPEED, pacArrive);
+    pac.mouth += 0.16;
+  }
+
+  // Ghost-aware step test: the door only opens to a defect that is exiting the
+  // chamber or returning home after being painted over — never to re-enter.
+  function ghostStep(g, dir) {
+    const d = DIRS[dir];
+    let nc = Math.round(g.x) + d.x, nr = Math.round(g.y) + d.y;
+    if (nc < 0) nc = COLS - 1; if (nc >= COLS) nc = 0;
+    const t = tileAt(nc, nr);
+    if (t === 1) return false;
+    if (t === 4) return g.eaten || inHouse(g);
+    return true;
+  }
+
+  // Shortest-path first step from (sc,sr) toward (tc,tr) — used to send an eaten
+  // defect reliably back to the chamber (greedy chasing can get stuck in the maze).
+  function bfsDir(sc, sr, tc, tr) {
+    const key = (c, r) => c + "," + r;
+    const start = key(sc, sr), goal = key(tc, tr);
+    const prev = { [start]: null };
+    const q = [[sc, sr]];
+    while (q.length) {
+      const [c, r] = q.shift();
+      if (c === tc && r === tr) break;
+      for (const dir of ["up", "down", "left", "right"]) {
+        const d = DIRS[dir];
+        let nc = c + d.x, nr = r + d.y;
+        if (nc < 0) nc = COLS - 1; else if (nc >= COLS) nc = 0;
+        if (tileAt(nc, nr) === 1) continue;        // wall (door is passable when returning)
+        const k = key(nc, nr);
+        if (!(k in prev)) { prev[k] = dir; q.push([nc, nr]); }
       }
     }
-    if (pac.dir !== "none") moveActor(pac, SPEED);
-
-    // eat
-    const col = Math.round(pac.x);
-    const row = Math.round(pac.y);
-    if (centered(pac) && row >= 0 && row < ROWS && col >= 0 && col < COLS) {
-      const t = grid[row][col];
-      if (t === 0) {
-        grid[row][col] = 2;
-        score += 10;
-        dotsLeft--;
-        updateHud();
-      } else if (t === 3) {
-        grid[row][col] = 2;
-        score += 50;
-        dotsLeft--;
-        frightTimer = FRIGHT_FRAMES;
-        ghosts.forEach((g) => { if (!g.eaten) g.frightened = true; });
-        updateHud();
-      }
-      if (dotsLeft <= 0) winLevel();
+    if (!(goal in prev)) return null;
+    let cur = goal, firstDir = null;
+    while (cur !== start) {
+      const dir = prev[cur];
+      if (!dir) break;
+      firstDir = dir;
+      const d = DIRS[dir];
+      let pc = cur.split(",").map(Number)[0] - d.x, pr = cur.split(",").map(Number)[1] - d.y;
+      if (pc < 0) pc = COLS - 1; else if (pc >= COLS) pc = 0;
+      cur = key(pc, pr);
     }
-
-    // mouth animation
-    pac.mouth += 0.18;
+    return firstDir;
   }
 
   function ghostTargetDir(g) {
-    // Choose direction at intersections: greedily chase or flee Pac-Man.
-    const opposite = { up: "down", down: "up", left: "right", right: "left", none: "none" };
+    // Eaten defect: navigate straight home via shortest path, then respawn there.
+    if (g.eaten) {
+      const d = bfsDir(Math.round(g.x), Math.round(g.y), g.homeX, g.homeY);
+      if (d) return d;
+    }
     const options = ["up", "down", "left", "right"].filter((dir) => {
-      if (dir === opposite[g.dir]) return false; // no reversing
-      return canMove(Math.round(g.x), Math.round(g.y), dir);
+      if (dir === OPP[g.dir]) return false;
+      return ghostStep(g, dir);
     });
     if (options.length === 0) {
-      // dead end: allow reverse
-      const rev = opposite[g.dir];
-      return canMove(Math.round(g.x), Math.round(g.y), rev) ? rev : g.dir;
+      const rev = OPP[g.dir];
+      return ghostStep(g, rev) ? rev : g.dir;
     }
     let target;
-    if (g.eaten) {
-      target = { x: g.homeX, y: g.homeY }; // return home
-    } else if (g.frightened) {
-      // flee: pick the option that maximizes distance, with some randomness
-      if (Math.random() < 0.5) return options[(Math.random() * options.length) | 0];
+    if (g.eaten) target = { x: g.homeX, y: g.homeY };
+    else if (inHouse(g)) target = { x: 9, y: 8 };          // climb out of the chamber
+    else if (g.frightened) {
+      if (Math.random() < 0.55) return options[(Math.random() * options.length) | 0];
       target = { x: pac.x, y: pac.y };
-    } else {
-      target = { x: pac.x, y: pac.y }; // chase
-    }
-    let best = options[0];
-    let bestDist = Infinity * (g.frightened ? -1 : 1);
+    } else target = { x: pac.x, y: pac.y };
+
+    let best = options[0], bestDist = g.frightened && !g.eaten ? -Infinity : Infinity;
     for (const dir of options) {
       const d = DIRS[dir];
-      const nx = Math.round(g.x) + d.x;
-      const ny = Math.round(g.y) + d.y;
+      const nx = Math.round(g.x) + d.x, ny = Math.round(g.y) + d.y;
       const dist = (nx - target.x) ** 2 + (ny - target.y) ** 2;
-      if (g.frightened && !g.eaten) {
-        if (dist > bestDist || bestDist === Infinity * -1) { bestDist = dist; best = dir; }
-      } else {
-        if (dist < bestDist) { bestDist = dist; best = dir; }
-      }
+      if (g.frightened && !g.eaten) { if (dist > bestDist) { bestDist = dist; best = dir; } }
+      else { if (dist < bestDist) { bestDist = dist; best = dir; } }
     }
     return best;
   }
 
+  function ghostArrive(g) {
+    if (g.eaten && g.x === g.homeX && g.y === g.homeY) { g.eaten = false; g.frightened = false; }
+    g.dir = ghostTargetDir(g);
+  }
   function updateGhosts() {
-    if (frightTimer > 0) {
-      frightTimer--;
-      if (frightTimer === 0) ghosts.forEach((g) => (g.frightened = false));
-    }
+    if (frightTimer > 0) { frightTimer--; if (frightTimer === 0) ghosts.forEach((g) => (g.frightened = false)); }
     for (const g of ghosts) {
       if (g.releaseDelay > 0) { g.releaseDelay--; continue; }
-      if (centered(g)) {
-        g.x = Math.round(g.x);
-        g.y = Math.round(g.y);
-        // arrived home after being eaten -> revive
-        if (g.eaten && g.x === g.homeX && g.y === g.homeY) {
-          g.eaten = false;
-          g.frightened = false;
-        }
-        g.dir = ghostTargetDir(g);
-      }
-      let speed = GHOST_SPEED;
-      if (g.eaten) speed = GHOST_SPEED * 1.8;
-      else if (g.frightened) speed = GHOST_FRIGHT_SPEED;
-      moveActor(g, speed);
+      let speed = g.eaten ? GHOST_EATEN_SPEED : (g.frightened ? GHOST_FRIGHT_SPEED : GHOST_SPEED);
+      stepActor(g, speed, ghostArrive);
     }
   }
 
   function checkCollisions() {
     for (const g of ghosts) {
-      const dx = g.x - pac.x;
-      const dy = g.y - pac.y;
+      const dx = g.x - pac.x, dy = g.y - pac.y;
       if (dx * dx + dy * dy < 0.45 * 0.45) {
-        if (g.frightened && !g.eaten) {
-          g.eaten = true;
-          g.frightened = false;
-          score += 200;
-          updateHud();
-        } else if (!g.eaten) {
-          loseLife();
-          return;
-        }
+        if (g.frightened && !g.eaten) { g.eaten = true; g.frightened = false; score += 200; updateHud(); }
+        else if (!g.eaten) { loseLife(); return; }
       }
     }
   }
 
   function loseLife() {
-    lives--;
-    updateHud();
-    if (lives <= 0) {
-      state = "gameover";
-      showOverlay(
-        '<h2 class="red">GAME OVER</h2>' +
-        '<p>Final score: <span style="color:#fff">' + score + '</span></p>',
-        "PLAY AGAIN"
-      );
-    } else {
+    lives--; updateHud();
+    if (lives <= 0) { state = "gameover"; showEndOverlay(false); }
+    else {
       state = "dead";
-      // brief pause then reset positions
-      setTimeout(() => {
-        if (state === "dead") {
-          resetActors();
-          state = "playing";
-        }
-      }, 1000);
+      setTimeout(() => { if (state === "dead") { resetActors(); state = "playing"; } }, 1000);
     }
   }
+  function winLevel() { state = "win"; showEndOverlay(true); }
 
-  function winLevel() {
-    state = "win";
-    showOverlay(
-      '<h2 class="green">YOU WIN!</h2>' +
-      '<p>You cleared the maze with <span style="color:#fff">' + score + '</span> points!</p>',
-      "PLAY AGAIN"
-    );
-  }
-
-  function showOverlay(html, btnLabel) {
-    overlay.innerHTML = html +
-      '<button id="startBtn">' + btnLabel + '</button>' +
-      '<div id="hint">Arrow keys / WASD to move</div>';
-    overlay.classList.remove("hidden");
-    document.getElementById("startBtn").addEventListener("click", startGame);
-  }
-
-  // ---- Rendering ----
-  function drawMaze() {
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const t = grid[r][c];
-        const x = c * TILE;
-        const y = r * TILE;
-        if (t === 1) {
-          ctx.fillStyle = "#1414d2";
-          ctx.strokeStyle = "#3b3bff";
-          ctx.lineWidth = 2;
-          roundRect(x + 2, y + 2, TILE - 4, TILE - 4, 5);
-          ctx.fill();
-        } else if (t === 0) {
-          ctx.fillStyle = "#ffd9a8";
-          ctx.beginPath();
-          ctx.arc(x + TILE / 2, y + TILE / 2, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (t === 3) {
-          const pulse = 4 + Math.sin(animTime * 0.15) * 1.6;
-          ctx.fillStyle = "#ffd9a8";
-          ctx.beginPath();
-          ctx.arc(x + TILE / 2, y + TILE / 2, pulse, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
-  }
-
+  // ============ RENDERING ============
   function roundRect(x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -491,104 +432,294 @@
     ctx.closePath();
   }
 
-  function drawPac() {
-    const cx = pac.x * TILE + TILE / 2;
-    const cy = pac.y * TILE + TILE / 2;
-    const radius = TILE / 2 - 2;
-    const open = (Math.sin(pac.mouth) * 0.5 + 0.5) * 0.32; // 0..0.32
-    let angle = 0;
-    if (pac.dir === "right") angle = 0;
-    else if (pac.dir === "down") angle = Math.PI / 2;
-    else if (pac.dir === "left") angle = Math.PI;
-    else if (pac.dir === "up") angle = -Math.PI / 2;
+  function drawMaze() {
+    // painted floor trail
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (painted[r][c]) {
+        ctx.fillStyle = "rgba(25,211,197,0.10)";
+        ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+      }
+    }
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = grid[r][c], x = c * TILE, y = r * TILE;
+        if (t === 1) {
+          ctx.fillStyle = "#2f6fd6";
+          ctx.strokeStyle = "#5b95ef";
+          ctx.lineWidth = 2;
+          roundRect(x + 2, y + 2, TILE - 4, TILE - 4, 6);
+          ctx.fill(); ctx.stroke();
+        } else if (t === 4) {
+          ctx.fillStyle = "#7ef0e6"; ctx.fillRect(x + 3, y + TILE / 2 - 2, TILE - 6, 4);
+        } else if (t === 0) {
+          drawDrop(x + TILE / 2, y + TILE / 2, 3);
+        } else if (t === 3) {
+          drawBucket(x + TILE / 2, y + TILE / 2);
+        }
+      }
+    }
+    drawSeivEmblem();
+  }
 
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(angle);
-    ctx.fillStyle = "#ffd400";
+  function drawDrop(cx, cy, r) {
+    ctx.fillStyle = "#19d3c5";
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, radius, open * Math.PI, (2 - open) * Math.PI);
+    ctx.arc(cx, cy + r * 0.3, r, 0, Math.PI * 2);
+    ctx.moveTo(cx, cy - r * 1.4);
+    ctx.lineTo(cx - r * 0.85, cy + r * 0.5);
+    ctx.lineTo(cx + r * 0.85, cy + r * 0.5);
     ctx.closePath();
     ctx.fill();
+  }
+
+  function drawBucket(cx, cy) {
+    const pulse = 1 + Math.sin(animTime * 0.12) * 0.12;
+    const w = 13 * pulse, h = 12 * pulse;
+    ctx.save();
+    ctx.translate(cx, cy);
+    // glow
+    ctx.shadowColor = "#19d3c5"; ctx.shadowBlur = 10;
+    // bucket body (trapezoid)
+    ctx.fillStyle = "#cfd6e2";
+    ctx.beginPath();
+    ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2, -h / 2);
+    ctx.lineTo(w / 2 - 2, h / 2); ctx.lineTo(-w / 2 + 2, h / 2); ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // paint inside
+    ctx.fillStyle = "#19d3c5";
+    ctx.fillRect(-w / 2 + 1, -h / 2, w - 2, 4);
+    // handle
+    ctx.strokeStyle = "#9aa3b2"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, -h / 2, w / 2 - 1, Math.PI, 0); ctx.stroke();
     ctx.restore();
   }
 
-  function drawGhost(g) {
-    const cx = g.x * TILE + TILE / 2;
-    const cy = g.y * TILE + TILE / 2;
-    const r = TILE / 2 - 2;
+  // SEIV logo — the centerpiece inside the chamber
+  function drawSeivEmblem() {
+    if (!logoReady) return;
+    const cx = 9 * TILE + TILE / 2;       // chamber center x
+    const cy = 10 * TILE + TILE;          // between rows 10-11
+    const w = 70, h = w * (seivLogo.height / seivLogo.width);
+    const glow = 10 + Math.sin(animTime * 0.08) * 6;
+    ctx.save();
+    ctx.shadowColor = "rgba(245,197,24,0.85)"; ctx.shadowBlur = glow;
+    ctx.drawImage(seivLogo, cx - w / 2, cy - h / 2, w, h);
+    ctx.restore();
+  }
 
-    let body = g.color;
-    if (g.eaten) body = null;
-    else if (g.frightened) {
-      // flash near the end
-      const flashing = frightTimer < 120 && Math.floor(frightTimer / 12) % 2 === 0;
-      body = flashing ? "#fff" : "#2121de";
+  // Player = paint BRUSH
+  function drawBrush() {
+    const cx = pac.x * TILE + TILE / 2, cy = pac.y * TILE + TILE / 2;
+    let ang = 0;
+    if (pac.dir === "down") ang = Math.PI / 2;
+    else if (pac.dir === "left") ang = Math.PI;
+    else if (pac.dir === "up") ang = -Math.PI / 2;
+    const dab = Math.sin(pac.mouth) * 1.6; // bristle "painting" wiggle
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+    const L = TILE / 2 - 1;
+    // handle (wood / gold)
+    ctx.fillStyle = "#ffce3a";
+    roundRect(-L, -3.5, L * 0.9, 7, 3); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    roundRect(-L, 1, L * 0.9, 2.5, 1); ctx.fill();
+    // ferrule (metal band)
+    ctx.fillStyle = "#c9d0db";
+    roundRect(-L * 0.12, -5, 6, 10, 2); ctx.fill();
+    // bristles (paint head) facing movement dir
+    ctx.fillStyle = "#19d3c5";
+    ctx.beginPath();
+    ctx.moveTo(L * 0.18, -6);
+    ctx.lineTo(L + dab, -5 + dab * 0.4);
+    ctx.lineTo(L + dab + 1, 0);
+    ctx.lineTo(L + dab, 5 - dab * 0.4);
+    ctx.lineTo(L * 0.18, 6);
+    ctx.closePath(); ctx.fill();
+    // bristle tips highlight
+    ctx.strokeStyle = "#7ef0e6"; ctx.lineWidth = 1;
+    for (let i = -4; i <= 4; i += 2) {
+      ctx.beginPath(); ctx.moveTo(L * 0.5, i); ctx.lineTo(L + dab, i * 0.8); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Enemies = defects (rust / mold / crack / peel)
+  function blob(cx, cy, r, wob) {
+    ctx.beginPath();
+    const pts = 9;
+    for (let i = 0; i <= pts; i++) {
+      const a = (i / pts) * Math.PI * 2;
+      const rr = r + Math.sin(a * 3 + wob) * 1.6;
+      const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function drawDefect(g) {
+    const cx = g.x * TILE + TILE / 2, cy = g.y * TILE + TILE / 2;
+    const r = TILE / 2 - 2, wob = animTime * 0.1 + g.wobble;
+
+    if (g.eaten) {
+      // painted over: faint cyan drip heading home
+      ctx.fillStyle = "rgba(25,211,197,0.5)";
+      blob(cx, cy, r * 0.7, wob); ctx.fill();
+      ctx.fillStyle = "#0c0e16";
+      ctx.beginPath(); ctx.arc(cx - 3, cy - 1, 2, 0, 7); ctx.arc(cx + 3, cy - 1, 2, 0, 7); ctx.fill();
+      return;
     }
 
-    if (body) {
-      ctx.fillStyle = body;
-      ctx.beginPath();
-      ctx.arc(cx, cy - 1, r, Math.PI, 0);
-      ctx.lineTo(cx + r, cy + r - 2);
-      // wavy skirt
-      const feet = 3;
-      for (let i = 0; i < feet; i++) {
-        const x1 = cx + r - ((i * 2 + 1) * r) / feet;
-        const x2 = cx + r - ((i * 2 + 2) * r) / feet;
-        ctx.lineTo(x1, cy + r - 6);
-        ctx.lineTo(x2, cy + r - 2);
+    if (g.frightened) {
+      const flash = frightTimer < 120 && Math.floor(frightTimer / 12) % 2 === 0;
+      ctx.fillStyle = flash ? "#bfffff" : "#19d3c5"; // wet fresh paint
+      ctx.shadowColor = "#19d3c5"; ctx.shadowBlur = 8;
+      blob(cx, cy, r, wob); ctx.fill();
+      ctx.shadowBlur = 0;
+      // drip
+      ctx.fillStyle = ctx.fillStyle;
+      ctx.beginPath(); ctx.arc(cx + 4, cy + r - 1, 2.2, 0, 7); ctx.fill();
+      // worried eyes
+      ctx.fillStyle = "#06343a";
+      ctx.beginPath(); ctx.arc(cx - 4, cy - 2, 1.8, 0, 7); ctx.arc(cx + 4, cy - 2, 1.8, 0, 7); ctx.fill();
+      return;
+    }
+
+    // normal defect look by type
+    ctx.fillStyle = g.color;
+    blob(cx, cy, r, wob); ctx.fill();
+    ctx.save();
+    if (g.type === "rust") {
+      ctx.fillStyle = "rgba(70,30,10,0.65)";
+      for (const [ox, oy] of [[-3,-3],[3,1],[-2,3],[4,-2],[0,0]]) {
+        ctx.beginPath(); ctx.arc(cx + ox, cy + oy, 1.5, 0, 7); ctx.fill();
       }
-      ctx.closePath();
+    } else if (g.type === "mold") {
+      ctx.fillStyle = "rgba(15,40,15,0.7)";
+      for (const [ox, oy] of [[-4,-1],[2,-3],[3,3],[-1,3]]) {
+        ctx.beginPath(); ctx.arc(cx + ox, cy + oy, 2, 0, 7); ctx.fill();
+      }
+    } else if (g.type === "crack") {
+      ctx.strokeStyle = "#33373c"; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, cy - 5); ctx.lineTo(cx - 1, cy - 1);
+      ctx.lineTo(cx - 3, cy + 2); ctx.lineTo(cx + 2, cy + 5);
+      ctx.moveTo(cx - 1, cy - 1); ctx.lineTo(cx + 4, cy - 3);
+      ctx.stroke();
+    } else if (g.type === "peel") {
+      ctx.fillStyle = "rgba(150,130,90,0.55)";
+      ctx.beginPath();
+      ctx.moveTo(cx + 1, cy - r + 2);
+      ctx.quadraticCurveTo(cx + r, cy - r, cx + r - 1, cy + 1);
+      ctx.quadraticCurveTo(cx + 3, cy - 2, cx + 1, cy - r + 2);
       ctx.fill();
     }
+    ctx.restore();
 
-    // eyes
-    const lookx = DIRS[g.dir] ? DIRS[g.dir].x : 0;
-    const looky = DIRS[g.dir] ? DIRS[g.dir].y : 0;
-    for (const ex of [-0.32, 0.32]) {
+    // menacing eyes that look toward movement
+    const lx = DIRS[g.dir].x, ly = DIRS[g.dir].y;
+    for (const ex of [-3.6, 3.6]) {
       ctx.fillStyle = "#fff";
-      ctx.beginPath();
-      ctx.arc(cx + ex * r, cy - 2, r * 0.34, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = (g.frightened && !g.eaten) ? "#ff9" : "#0033cc";
-      ctx.beginPath();
-      ctx.arc(cx + ex * r + lookx * 2, cy - 2 + looky * 2, r * 0.17, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + ex, cy - 2, 2.3, 0, 7); ctx.fill();
+      ctx.fillStyle = "#7a1010";
+      ctx.beginPath(); ctx.arc(cx + ex + lx * 1.4, cy - 2 + ly * 1.4, 1.2, 0, 7); ctx.fill();
     }
   }
 
   function render() {
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = "#05060b";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     drawMaze();
-    drawPac();
-    ghosts.forEach(drawGhost);
-
-    if (state === "dead") {
-      ctx.fillStyle = "rgba(255,0,0,0.12)";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
+    drawBrush();
+    ghosts.forEach(drawDefect);
+    if (state === "dead") { ctx.fillStyle = "rgba(255,90,82,0.12)"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   }
 
-  // ---- Main loop ----
   function loop() {
     animTime++;
-    if (state === "playing") {
-      updatePac();
-      updateGhosts();
-      checkCollisions();
-    }
+    if (state === "playing") { updatePac(); updateGhosts(); checkCollisions(); }
     render();
     requestAnimationFrame(loop);
   }
 
-  // ---- Input ----
+  // ============ LEADERBOARD ============
+  const LB_KEY = "seiv-paint-leaderboard";
+  function loadLB() { try { return JSON.parse(localStorage.getItem(LB_KEY) || "[]"); } catch (e) { return []; } }
+  function saveLB(arr) { localStorage.setItem(LB_KEY, JSON.stringify(arr.slice(0, 10))); }
+  function addScore(name, sc) {
+    const arr = loadLB();
+    const entry = { name: name, score: sc };
+    arr.push(entry); arr.sort((a, b) => b.score - a.score);
+    const trimmed = arr.slice(0, 10);
+    saveLB(trimmed);
+    return trimmed.indexOf(entry);
+  }
+  function lbTableHTML(highlight) {
+    const arr = loadLB();
+    if (!arr.length) return '<div class="lb"><h4>Leaderboard</h4><p style="color:#7c89a6">No scores yet — be the first!</p></div>';
+    let rows = "";
+    arr.forEach((e, i) => {
+      rows += '<tr class="' + (i === highlight ? "me" : "") + '"><td>' + (i + 1) + '</td><td style="text-align:left">' +
+        escapeHtml(e.name) + '</td><td>' + e.score + '</td></tr>';
+    });
+    return '<div class="lb"><h4>Leaderboard</h4><table class="lb-table">' + rows + '</table></div>';
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+  // ============ OVERLAYS ============
+  function showStartOverlay() {
+    overlay.innerHTML =
+      '<h3 class="cyan">SEIV PAINT PATROL</h3>' +
+      '<p>Guide the <b style="color:#19d3c5">brush</b> to paint over every <b>drop</b> while dodging surface <b style="color:#b5651d">defects</b> — rust, mould, cracks &amp; peel. Grab a <b style="color:#7ef0e6">paint bucket</b> to coat them and brush them away for bonus points.</p>' +
+      '<div class="legend">' +
+        legendRow("#19d3c5", "Brush — that\'s you") +
+        legendRow("#b5651d", "Rust / Mould / Crack / Peel — avoid!") +
+        legendRow("#7ef0e6", "Paint bucket — turns the tables") +
+      '</div>' +
+      '<button id="startBtn">START PAINTING</button>' +
+      lbTableHTML(-1) +
+      '<div id="hint">Arrow keys / WASD &nbsp;·&nbsp; swipe on mobile</div>';
+    overlay.classList.remove("hidden");
+    document.getElementById("startBtn").addEventListener("click", startGame);
+  }
+  function legendRow(color, label) {
+    return '<div class="row"><span class="swatch" style="background:' + color + '"></span><span>' + label + '</span></div>';
+  }
+
+  function showEndOverlay(win) {
+    const title = win
+      ? '<h3 class="green">SURFACE RESTORED!</h3>'
+      : '<h3 class="red">DEFECTS WON…</h3>';
+    const lastName = localStorage.getItem("seiv-paint-lastname") || "";
+    overlay.innerHTML =
+      title +
+      '<p>Final score: <b style="color:#fff;font-size:16px">' + score + '</b></p>' +
+      '<div class="name-entry"><input id="nameInput" maxlength="12" placeholder="YOUR NAME" value="' + escapeHtml(lastName) + '" /><button id="saveBtn">SAVE</button></div>' +
+      '<div id="lbHolder">' + lbTableHTML(-1) + '</div>' +
+      '<button id="againBtn">PLAY AGAIN</button>';
+    overlay.classList.remove("hidden");
+
+    const input = document.getElementById("nameInput");
+    const saveBtn = document.getElementById("saveBtn");
+    function doSave() {
+      const name = (input.value.trim() || "PLAYER").slice(0, 12);
+      localStorage.setItem("seiv-paint-lastname", name);
+      const idx = addScore(name, score);
+      document.getElementById("lbHolder").innerHTML = lbTableHTML(idx);
+      input.disabled = true; saveBtn.disabled = true; saveBtn.textContent = "SAVED ✓";
+    }
+    saveBtn.addEventListener("click", doSave);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") doSave(); });
+    document.getElementById("againBtn").addEventListener("click", startGame);
+    setTimeout(() => input.focus(), 50);
+  }
+
+  // ============ INPUT ============
   const KEYMAP = {
     ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
-    w: "up", s: "down", a: "left", d: "right",
-    W: "up", S: "down", A: "left", D: "right",
+    w: "up", s: "down", a: "left", d: "right", W: "up", S: "down", A: "left", D: "right",
   };
   document.addEventListener("keydown", (e) => {
     const dir = KEYMAP[e.key];
@@ -596,49 +727,30 @@
       e.preventDefault();
       if (state === "playing") {
         pac.next = dir;
-        if (pac.dir === "none" && canMove(Math.round(pac.x), Math.round(pac.y), dir)) {
-          pac.dir = dir;
-        }
+        if (pac.dir === "none" && canMove(Math.round(pac.x), Math.round(pac.y), dir, false)) pac.dir = dir;
       }
     }
-    if ((e.key === "Enter" || e.key === " ") && state !== "playing") {
-      startGame();
-    }
   });
-
-  // Touch controls
   document.getElementById("touchpad").addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
+    const btn = e.target.closest("button"); if (!btn) return;
     const dir = btn.dataset.dir;
     if (state === "playing") {
       pac.next = dir;
-      if (pac.dir === "none" && canMove(Math.round(pac.x), Math.round(pac.y), dir)) {
-        pac.dir = dir;
-      }
+      if (pac.dir === "none" && canMove(Math.round(pac.x), Math.round(pac.y), dir, false)) pac.dir = dir;
     }
   });
-  // Swipe
   let touchStart = null;
-  canvas.addEventListener("touchstart", (e) => {
-    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  }, { passive: true });
+  canvas.addEventListener("touchstart", (e) => { touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
   canvas.addEventListener("touchend", (e) => {
     if (!touchStart) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - touchStart.x;
-    const dy = t.clientY - touchStart.y;
+    const t = e.changedTouches[0], dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
     if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
-    let dir;
-    if (Math.abs(dx) > Math.abs(dy)) dir = dx > 0 ? "right" : "left";
-    else dir = dy > 0 ? "down" : "up";
-    if (state === "playing") pac.next = dir;
+    pac.next = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
     touchStart = null;
   }, { passive: true });
 
-  startBtn.addEventListener("click", startGame);
-
   resetGrid();
+  showStartOverlay();
   loop();
 })();
 </script>
