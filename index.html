@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Pac-Man</title>
+<style>
+  :root { --tile: 24px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: #000;
+    color: #fff;
+    font-family: "Press Start 2P", "Courier New", monospace;
+    -webkit-user-select: none;
+    user-select: none;
+    overflow: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px;
+  }
+  h1 {
+    color: #ffd400;
+    letter-spacing: 4px;
+    font-size: 28px;
+    text-shadow: 0 0 12px rgba(255, 212, 0, 0.6);
+  }
+  #hud {
+    display: flex;
+    gap: 28px;
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+  #hud .label { color: #66f; }
+  #hud .value { color: #fff; }
+  .stage {
+    position: relative;
+    border: 3px solid #1414d2;
+    border-radius: 6px;
+    box-shadow: 0 0 24px rgba(20, 20, 210, 0.5);
+  }
+  canvas { display: block; background: #000; }
+  #overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    background: rgba(0, 0, 0, 0.82);
+    text-align: center;
+    padding: 20px;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h2 { font-size: 22px; letter-spacing: 2px; }
+  #overlay .yellow { color: #ffd400; }
+  #overlay .red { color: #ff3b30; }
+  #overlay .green { color: #36e36b; }
+  #overlay p { font-size: 12px; line-height: 1.8; color: #bbb; max-width: 360px; }
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: #000;
+    background: #ffd400;
+    border: none;
+    border-radius: 4px;
+    padding: 12px 22px;
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.12s ease;
+    box-shadow: 0 0 14px rgba(255, 212, 0, 0.5);
+  }
+  button:hover { transform: translateY(-2px); }
+  button:active { transform: translateY(0); }
+  #hint { font-size: 11px; color: #555; letter-spacing: 1px; }
+  /* On-screen controls for touch devices */
+  #touchpad {
+    display: none;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 6px;
+    margin-top: 6px;
+  }
+  #touchpad button {
+    background: #1414d2;
+    color: #fff;
+    box-shadow: none;
+    font-size: 20px;
+    padding: 0;
+    border-radius: 8px;
+  }
+  #touchpad .up { grid-area: 1 / 2; }
+  #touchpad .left { grid-area: 2 / 1; }
+  #touchpad .right { grid-area: 2 / 3; }
+  #touchpad .down { grid-area: 3 / 2; }
+  @media (hover: none) and (pointer: coarse) {
+    #touchpad { display: grid; }
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+  <h1>PAC-MAN</h1>
+  <div id="hud">
+    <div><span class="label">SCORE</span> <span class="value" id="score">0</span></div>
+    <div><span class="label">HIGH</span> <span class="value" id="high">0</span></div>
+    <div><span class="label">LIVES</span> <span class="value" id="lives">3</span></div>
+  </div>
+  <div class="stage">
+    <canvas id="game"></canvas>
+    <div id="overlay">
+      <h2 class="yellow">PAC-MAN</h2>
+      <p>Eat all the dots while dodging the ghosts. Grab a <span style="color:#fff">power pellet</span> to turn the tables and chomp them for bonus points.</p>
+      <button id="startBtn">START GAME</button>
+      <div id="hint">Arrow keys / WASD to move</div>
+    </div>
+  </div>
+  <div id="touchpad">
+    <button class="up" data-dir="up">▲</button>
+    <button class="left" data-dir="left">◀</button>
+    <button class="right" data-dir="right">▶</button>
+    <button class="down" data-dir="down">▼</button>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  // 1 = wall, 0 = dot, 2 = empty, 3 = power pellet, 4 = ghost-house door
+  // Classic-style maze, 19 columns wide.
+  const MAZE = [
+    "1111111111111111111",
+    "1000000001000000001",
+    "1011110101011110101",
+    "1300000000000000031",
+    "1011010111110101101",
+    "1000010001000010001",
+    "1111010111110101111",
+    "2221010000000101222",
+    "1111010110110101111",
+    "2222000110110002222",
+    "1111010111110101111",
+    "2221010000000101222",
+    "1111010111110101111",
+    "1000000001000000001",
+    "1011110101011110101",
+    "1300100000000010031",
+    "1110100101001010111",
+    "1000010001000010001",
+    "1011111101011111101",
+    "1000000000000000001",
+    "1111111111111111111",
+  ];
+
+  const ROWS = MAZE.length;
+  const COLS = MAZE[0].length;
+  const TILE = 24;
+
+  // Grid as mutable copy (dots get eaten)
+  let grid = [];
+  function resetGrid() {
+    grid = MAZE.map((row) => row.split("").map((c) => parseInt(c, 10)));
+  }
+
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  canvas.width = COLS * TILE;
+  canvas.height = ROWS * TILE;
+
+  const scoreEl = document.getElementById("score");
+  const highEl = document.getElementById("high");
+  const livesEl = document.getElementById("lives");
+  const overlay = document.getElementById("overlay");
+  const startBtn = document.getElementById("startBtn");
+
+  let highScore = +(localStorage.getItem("pacman-high") || 0);
+  highEl.textContent = highScore;
+
+  const DIRS = {
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 },
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+    none: { x: 0, y: 0 },
+  };
+
+  // ---- Game state ----
+  let state = "ready"; // ready | playing | dead | win | gameover
+  let score = 0;
+  let lives = 3;
+  let dotsLeft = 0;
+  let frightTimer = 0; // frames remaining of frightened mode
+  let animTime = 0;
+
+  const SPEED = 0.11;          // tiles per frame for pac-man
+  const GHOST_SPEED = 0.085;   // tiles per frame for ghosts
+  const GHOST_FRIGHT_SPEED = 0.05;
+  const FRIGHT_FRAMES = 7 * 60; // ~7 seconds at 60fps
+
+  const pac = { x: 9, y: 15, dir: "none", next: "none", mouth: 0 };
+
+  const GHOST_DATA = [
+    { name: "blinky", color: "#ff0000", x: 9, y: 9 },
+    { name: "pinky",  color: "#ffb8ff", x: 8, y: 9 },
+    { name: "inky",   color: "#00ffff", x: 10, y: 9 },
+    { name: "clyde",  color: "#ffb852", x: 9, y: 10 },
+  ];
+  let ghosts = [];
+
+  function tileAt(col, row) {
+    if (row < 0 || row >= ROWS) return 1;
+    // horizontal tunnel wrap
+    if (col < 0 || col >= COLS) return 2;
+    return grid[row][col];
+  }
+  function isWall(col, row) {
+    return tileAt(col, row) === 1;
+  }
+
+  function countDots() {
+    let n = 0;
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++)
+        if (grid[r][c] === 0 || grid[r][c] === 3) n++;
+    return n;
+  }
+
+  function resetActors() {
+    pac.x = 9; pac.y = 15; pac.dir = "none"; pac.next = "none"; pac.mouth = 0;
+    ghosts = GHOST_DATA.map((g, i) => ({
+      name: g.name,
+      color: g.color,
+      x: g.x, y: g.y,
+      homeX: g.x, homeY: g.y,
+      dir: "up",
+      eaten: false,
+      releaseDelay: i * 50, // staggered exit from the house
+    }));
+    frightTimer = 0;
+  }
+
+  function startGame() {
+    resetGrid();
+    dotsLeft = countDots();
+    score = 0;
+    lives = 3;
+    state = "playing";
+    resetActors();
+    updateHud();
+    overlay.classList.add("hidden");
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score;
+    livesEl.textContent = lives;
+    if (score > highScore) {
+      highScore = score;
+      highEl.textContent = highScore;
+      localStorage.setItem("pacman-high", highScore);
+    }
+  }
+
+  // Check if an actor is centered on a tile (within a small epsilon)
+  function centered(a) {
+    return Math.abs(a.x - Math.round(a.x)) < 0.06 && Math.abs(a.y - Math.round(a.y)) < 0.06;
+  }
+
+  function canMove(col, row, dir) {
+    const d = DIRS[dir];
+    let nc = col + d.x;
+    let nr = row + d.y;
+    if (nc < 0) nc = COLS - 1;
+    if (nc >= COLS) nc = 0;
+    return !isWall(nc, nr);
+  }
+
+  function moveActor(a, speed) {
+    if (centered(a)) {
+      a.x = Math.round(a.x);
+      a.y = Math.round(a.y);
+      // wrap tunnel
+      if (a.x <= 0 && a.dir === "left") { a.x = COLS - 1; }
+      else if (a.x >= COLS - 1 && a.dir === "right") { a.x = 0; }
+    }
+    const d = DIRS[a.dir];
+    a.x += d.x * speed;
+    a.y += d.y * speed;
+  }
+
+  function updatePac() {
+    // try to turn toward queued direction when centered
+    if (centered(pac)) {
+      pac.x = Math.round(pac.x);
+      pac.y = Math.round(pac.y);
+      if (pac.next !== "none" && canMove(pac.x, pac.y, pac.next)) {
+        pac.dir = pac.next;
+        pac.next = "none";
+      }
+      if (pac.dir !== "none" && !canMove(pac.x, pac.y, pac.dir)) {
+        pac.dir = "none"; // stop at walls
+      }
+    }
+    if (pac.dir !== "none") moveActor(pac, SPEED);
+
+    // eat
+    const col = Math.round(pac.x);
+    const row = Math.round(pac.y);
+    if (centered(pac) && row >= 0 && row < ROWS && col >= 0 && col < COLS) {
+      const t = grid[row][col];
+      if (t === 0) {
+        grid[row][col] = 2;
+        score += 10;
+        dotsLeft--;
+        updateHud();
+      } else if (t === 3) {
+        grid[row][col] = 2;
+        score += 50;
+        dotsLeft--;
+        frightTimer = FRIGHT_FRAMES;
+        ghosts.forEach((g) => { if (!g.eaten) g.frightened = true; });
+        updateHud();
+      }
+      if (dotsLeft <= 0) winLevel();
+    }
+
+    // mouth animation
+    pac.mouth += 0.18;
+  }
+
+  function ghostTargetDir(g) {
+    // Choose direction at intersections: greedily chase or flee Pac-Man.
+    const opposite = { up: "down", down: "up", left: "right", right: "left", none: "none" };
+    const options = ["up", "down", "left", "right"].filter((dir) => {
+      if (dir === opposite[g.dir]) return false; // no reversing
+      return canMove(Math.round(g.x), Math.round(g.y), dir);
+    });
+    if (options.length === 0) {
+      // dead end: allow reverse
+      const rev = opposite[g.dir];
+      return canMove(Math.round(g.x), Math.round(g.y), rev) ? rev : g.dir;
+    }
+    let target;
+    if (g.eaten) {
+      target = { x: g.homeX, y: g.homeY }; // return home
+    } else if (g.frightened) {
+      // flee: pick the option that maximizes distance, with some randomness
+      if (Math.random() < 0.5) return options[(Math.random() * options.length) | 0];
+      target = { x: pac.x, y: pac.y };
+    } else {
+      target = { x: pac.x, y: pac.y }; // chase
+    }
+    let best = options[0];
+    let bestDist = Infinity * (g.frightened ? -1 : 1);
+    for (const dir of options) {
+      const d = DIRS[dir];
+      const nx = Math.round(g.x) + d.x;
+      const ny = Math.round(g.y) + d.y;
+      const dist = (nx - target.x) ** 2 + (ny - target.y) ** 2;
+      if (g.frightened && !g.eaten) {
+        if (dist > bestDist || bestDist === Infinity * -1) { bestDist = dist; best = dir; }
+      } else {
+        if (dist < bestDist) { bestDist = dist; best = dir; }
+      }
+    }
+    return best;
+  }
+
+  function updateGhosts() {
+    if (frightTimer > 0) {
+      frightTimer--;
+      if (frightTimer === 0) ghosts.forEach((g) => (g.frightened = false));
+    }
+    for (const g of ghosts) {
+      if (g.releaseDelay > 0) { g.releaseDelay--; continue; }
+      if (centered(g)) {
+        g.x = Math.round(g.x);
+        g.y = Math.round(g.y);
+        // arrived home after being eaten -> revive
+        if (g.eaten && g.x === g.homeX && g.y === g.homeY) {
+          g.eaten = false;
+          g.frightened = false;
+        }
+        g.dir = ghostTargetDir(g);
+      }
+      let speed = GHOST_SPEED;
+      if (g.eaten) speed = GHOST_SPEED * 1.8;
+      else if (g.frightened) speed = GHOST_FRIGHT_SPEED;
+      moveActor(g, speed);
+    }
+  }
+
+  function checkCollisions() {
+    for (const g of ghosts) {
+      const dx = g.x - pac.x;
+      const dy = g.y - pac.y;
+      if (dx * dx + dy * dy < 0.45 * 0.45) {
+        if (g.frightened && !g.eaten) {
+          g.eaten = true;
+          g.frightened = false;
+          score += 200;
+          updateHud();
+        } else if (!g.eaten) {
+          loseLife();
+          return;
+        }
+      }
+    }
+  }
+
+  function loseLife() {
+    lives--;
+    updateHud();
+    if (lives <= 0) {
+      state = "gameover";
+      showOverlay(
+        '<h2 class="red">GAME OVER</h2>' +
+        '<p>Final score: <span style="color:#fff">' + score + '</span></p>',
+        "PLAY AGAIN"
+      );
+    } else {
+      state = "dead";
+      // brief pause then reset positions
+      setTimeout(() => {
+        if (state === "dead") {
+          resetActors();
+          state = "playing";
+        }
+      }, 1000);
+    }
+  }
+
+  function winLevel() {
+    state = "win";
+    showOverlay(
+      '<h2 class="green">YOU WIN!</h2>' +
+      '<p>You cleared the maze with <span style="color:#fff">' + score + '</span> points!</p>',
+      "PLAY AGAIN"
+    );
+  }
+
+  function showOverlay(html, btnLabel) {
+    overlay.innerHTML = html +
+      '<button id="startBtn">' + btnLabel + '</button>' +
+      '<div id="hint">Arrow keys / WASD to move</div>';
+    overlay.classList.remove("hidden");
+    document.getElementById("startBtn").addEventListener("click", startGame);
+  }
+
+  // ---- Rendering ----
+  function drawMaze() {
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = grid[r][c];
+        const x = c * TILE;
+        const y = r * TILE;
+        if (t === 1) {
+          ctx.fillStyle = "#1414d2";
+          ctx.strokeStyle = "#3b3bff";
+          ctx.lineWidth = 2;
+          roundRect(x + 2, y + 2, TILE - 4, TILE - 4, 5);
+          ctx.fill();
+        } else if (t === 0) {
+          ctx.fillStyle = "#ffd9a8";
+          ctx.beginPath();
+          ctx.arc(x + TILE / 2, y + TILE / 2, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (t === 3) {
+          const pulse = 4 + Math.sin(animTime * 0.15) * 1.6;
+          ctx.fillStyle = "#ffd9a8";
+          ctx.beginPath();
+          ctx.arc(x + TILE / 2, y + TILE / 2, pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawPac() {
+    const cx = pac.x * TILE + TILE / 2;
+    const cy = pac.y * TILE + TILE / 2;
+    const radius = TILE / 2 - 2;
+    const open = (Math.sin(pac.mouth) * 0.5 + 0.5) * 0.32; // 0..0.32
+    let angle = 0;
+    if (pac.dir === "right") angle = 0;
+    else if (pac.dir === "down") angle = Math.PI / 2;
+    else if (pac.dir === "left") angle = Math.PI;
+    else if (pac.dir === "up") angle = -Math.PI / 2;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.fillStyle = "#ffd400";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, radius, open * Math.PI, (2 - open) * Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGhost(g) {
+    const cx = g.x * TILE + TILE / 2;
+    const cy = g.y * TILE + TILE / 2;
+    const r = TILE / 2 - 2;
+
+    let body = g.color;
+    if (g.eaten) body = null;
+    else if (g.frightened) {
+      // flash near the end
+      const flashing = frightTimer < 120 && Math.floor(frightTimer / 12) % 2 === 0;
+      body = flashing ? "#fff" : "#2121de";
+    }
+
+    if (body) {
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 1, r, Math.PI, 0);
+      ctx.lineTo(cx + r, cy + r - 2);
+      // wavy skirt
+      const feet = 3;
+      for (let i = 0; i < feet; i++) {
+        const x1 = cx + r - ((i * 2 + 1) * r) / feet;
+        const x2 = cx + r - ((i * 2 + 2) * r) / feet;
+        ctx.lineTo(x1, cy + r - 6);
+        ctx.lineTo(x2, cy + r - 2);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // eyes
+    const lookx = DIRS[g.dir] ? DIRS[g.dir].x : 0;
+    const looky = DIRS[g.dir] ? DIRS[g.dir].y : 0;
+    for (const ex of [-0.32, 0.32]) {
+      ctx.fillStyle = "#fff";
+      ctx.beginPath();
+      ctx.arc(cx + ex * r, cy - 2, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = (g.frightened && !g.eaten) ? "#ff9" : "#0033cc";
+      ctx.beginPath();
+      ctx.arc(cx + ex * r + lookx * 2, cy - 2 + looky * 2, r * 0.17, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function render() {
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    drawMaze();
+    drawPac();
+    ghosts.forEach(drawGhost);
+
+    if (state === "dead") {
+      ctx.fillStyle = "rgba(255,0,0,0.12)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  // ---- Main loop ----
+  function loop() {
+    animTime++;
+    if (state === "playing") {
+      updatePac();
+      updateGhosts();
+      checkCollisions();
+    }
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // ---- Input ----
+  const KEYMAP = {
+    ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+    w: "up", s: "down", a: "left", d: "right",
+    W: "up", S: "down", A: "left", D: "right",
+  };
+  document.addEventListener("keydown", (e) => {
+    const dir = KEYMAP[e.key];
+    if (dir) {
+      e.preventDefault();
+      if (state === "playing") {
+        pac.next = dir;
+        if (pac.dir === "none" && canMove(Math.round(pac.x), Math.round(pac.y), dir)) {
+          pac.dir = dir;
+        }
+      }
+    }
+    if ((e.key === "Enter" || e.key === " ") && state !== "playing") {
+      startGame();
+    }
+  });
+
+  // Touch controls
+  document.getElementById("touchpad").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const dir = btn.dataset.dir;
+    if (state === "playing") {
+      pac.next = dir;
+      if (pac.dir === "none" && canMove(Math.round(pac.x), Math.round(pac.y), dir)) {
+        pac.dir = dir;
+      }
+    }
+  });
+  // Swipe
+  let touchStart = null;
+  canvas.addEventListener("touchstart", (e) => {
+    touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  canvas.addEventListener("touchend", (e) => {
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x;
+    const dy = t.clientY - touchStart.y;
+    if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+    let dir;
+    if (Math.abs(dx) > Math.abs(dy)) dir = dx > 0 ? "right" : "left";
+    else dir = dy > 0 ? "down" : "up";
+    if (state === "playing") pac.next = dir;
+    touchStart = null;
+  }, { passive: true });
+
+  startBtn.addEventListener("click", startGame);
+
+  resetGrid();
+  loop();
+})();
+</script>
+</body>
+</html>
